@@ -46,6 +46,17 @@ Future<void> main() async {
         throw Exception('Missing Supabase environment variables');
       }
 
+
+
+
+
+
+
+
+
+
+
+
       await Supabase.initialize(
         url: supabaseUrl,
         anonKey: supabaseAnonKey,
