@@ -7,8 +7,10 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mgcollection_app/views/admin/screens/admin_home.dart';
 import 'package:mgcollection_app/views/authu/otp_screen.dart';
-import 'package:mgcollection_app/views/user/screens/bottomnavigationbarScreen.dart';
 import 'package:mgcollection_app/views/authu/register_screen.dart';
+import 'package:mgcollection_app/views/user/screens/bottomnavigationbarScreen.dart';
+import 'package:mgcollection_app/views/user/screens/theme.dart';
+import 'package:mgcollection_app/widget/cutom_buttonwidget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -35,12 +37,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-
     _checkCurrentSession();
 
     _authSubscription = supabase.auth.onAuthStateChange.listen((data) async {
       final session = data.session;
-
       log('AUTH EVENT: ${data.event}');
       log('AUTH USER ID: ${session?.user.id}');
 
@@ -60,7 +60,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _checkCurrentSession() async {
     final session = supabase.auth.currentSession;
-
     if (session != null) {
       await _handleLoggedInUser(session.user);
     }
@@ -179,8 +178,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final metadata = user.userMetadata ?? {};
 
-      final fallbackName =
-          metadata['name'] ??
+      final fallbackName = metadata['name'] ??
           metadata['full_name'] ??
           metadata['display_name'] ??
           user.email?.split('@').first ??
@@ -214,11 +212,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (userData['blocked'] == true) {
         await supabase.auth.signOut();
-
         _navigating = false;
-
         if (!mounted) return;
-
         _showSnack('Your account has been blocked by the admin');
         return;
       }
@@ -241,9 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (e) {
       _navigating = false;
-
       if (!mounted) return;
-
       _showSnack('Login failed. Please try again.');
     }
   }
@@ -252,7 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: success ? Colors.green : Colors.red,
+        backgroundColor: success ? AppColors.emerald : AppColors.crimson,
       ),
     );
   }
@@ -261,190 +254,307 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final cardColor = theme.cardColor;
-    final subtitleColor = isDark ? Colors.grey.shade400 : Colors.grey;
-    final backBtnColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final isDark = AppColors.isDark(context);
+    final subtitleColor = AppColors.mutedText(context);
+    final canPop = Navigator.canPop(context);
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 25),
-          child: SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: MediaQuery.of(context).size.height -
-                    MediaQuery.of(context).padding.top,
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-
-                  Align(
-                    alignment: Alignment.topLeft,
-                    child: GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        height: 50,
-                        width: 50,
-                        decoration: BoxDecoration(
-                          color: backBtnColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.arrow_back_ios_new,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 70),
-
-                  Text(
-                    'Hello Again!',
-                    style: TextStyle(
-                      fontSize: 35,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  Text(
-                    "Welcome Back You've Been Missed!",
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: subtitleColor,
-                    ),
-                  ),
-
-                  const SizedBox(height: 50),
-
-                  _inputField(
-                    controller: emailController,
-                    hint: 'example@gmail.com',
-                    keyboardType: TextInputType.emailAddress,
-                    cardColor: cardColor,
-                    colorScheme: colorScheme,
-                    subtitleColor: subtitleColor,
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  _passwordField(cardColor, colorScheme, subtitleColor),
-
-                  const SizedBox(height: 25),
-
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: GestureDetector(
-                      onTap: otpLoading ? null : sendOtp,
-                      child: otpLoading
-                          ? const SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Color(0xFF5DA9E9),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.of(context).size.height -
+                  MediaQuery.of(context).padding.top -
+                  MediaQuery.of(context).padding.bottom -
+                  32,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        if (canPop)
+                          GestureDetector(
+                            onTap: () => Navigator.maybePop(context),
+                            child: Container(
+                              height: 44,
+                              width: 44,
+                              decoration: BoxDecoration(
+                                color: theme.cardColor,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.border(context),
+                                ),
                               ),
-                            )
-                          : const Text(
-                              'Login with OTP',
-                              style: TextStyle(
-                                color: Color(0xFF5DA9E9),
-                                fontWeight: FontWeight.bold,
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 18,
+                                color: colorScheme.onSurface,
                               ),
                             ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 25),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 60,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF5DA9E9),
-                        disabledBackgroundColor:
-                            const Color(0xFF5DA9E9).withOpacity(0.6),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(35),
-                        ),
-                      ),
-                      onPressed: loading ? null : login,
-                      child: loading
-                          ? const SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text(
-                              'Sign In',
-                              style: TextStyle(
-                                fontSize: 20,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: theme.cardColor,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: AppColors.border(context),
                               ),
                             ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  GestureDetector(
-                    onTap: googleLoading ? null : continueWithGoogle,
-                    child: Container(
-                      height: 60,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        borderRadius: BorderRadius.circular(35),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Image(
-                            image: AssetImage('assets/images/search.png'),
-                            height: 25,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  'MG COLLECTION',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.0,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: 15),
-                          googleLoading
+                      ],
+                    ),
+                    const SizedBox(height: 36),
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [AppColors.accent, Color(0xFF1E40AF)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.accent.withValues(alpha: 0.28),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.shopping_bag_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Text(
+                      'Welcome back',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.8,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Sign in to continue your curated shopping experience.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.4,
+                        color: subtitleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    Text(
+                      'Email Address',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      style: TextStyle(color: colorScheme.onSurface),
+                      decoration: InputDecoration(
+                        hintText: 'example@gmail.com',
+                        prefixIcon: Icon(
+                          Icons.mail_outline_rounded,
+                          color: subtitleColor,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Password',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: otpLoading ? null : sendOtp,
+                          child: otpLoading
                               ? const SizedBox(
-                                  height: 22,
-                                  width: 22,
+                                  height: 16,
+                                  width: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Color(0xFF5DA9E9),
+                                    color: AppColors.accent,
                                   ),
                                 )
                               : Text(
-                                  'Sign in with Google',
+                                  'Login with OTP',
                                   style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: colorScheme.onSurface,
+                                    fontSize: 13,
+                                    color: isDark
+                                        ? AppColors.accentLight
+                                        : AppColors.accent,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: passwordController,
+                      obscureText: obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) {
+                        if (!loading) login();
+                      },
+                      style: TextStyle(color: colorScheme.onSurface),
+                      decoration: InputDecoration(
+                        hintText: 'Enter your password',
+                        prefixIcon: Icon(
+                          Icons.lock_outline_rounded,
+                          color: subtitleColor,
+                          size: 20,
+                        ),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: subtitleColor,
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            setState(() => obscurePassword = !obscurePassword);
+                          },
+                        ),
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 80),
-
-                  Row(
+                    const SizedBox(height: 28),
+                    CustomButton(
+                      label: 'Sign In',
+                      loading: loading,
+                      onPressed: loading ? null : login,
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: AppColors.border(context))),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Text(
+                            'or continue with',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: subtitleColor,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: Divider(color: AppColors.border(context))),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    GestureDetector(
+                      onTap: googleLoading ? null : continueWithGoogle,
+                      child: Container(
+                        height: 56,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: theme.cardColor,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.border(context)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.2 : 0.03,
+                              ),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Image(
+                              image: AssetImage('assets/images/search.png'),
+                              height: 22,
+                            ),
+                            const SizedBox(width: 12),
+                            googleLoading
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.accent,
+                                    ),
+                                  )
+                                : Text(
+                                    'Continue with Google',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.onSurface,
+                                    ),
+                                  ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 28, bottom: 8),
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        "Don't Have An Account?",
-                        style: TextStyle(color: subtitleColor),
+                        "Don't have an account? ",
+                        style: TextStyle(color: subtitleColor, fontSize: 14),
                       ),
                       GestureDetector(
                         onTap: () {
@@ -456,95 +566,21 @@ class _LoginScreenState extends State<LoginScreen> {
                           );
                         },
                         child: Text(
-                          ' Sign Up For free',
+                          'Sign Up',
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.onSurface,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: isDark
+                                ? AppColors.accentLight
+                                : AppColors.accent,
                           ),
                         ),
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 30),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _inputField({
-    required TextEditingController controller,
-    required String hint,
-    required Color cardColor,
-    required ColorScheme colorScheme,
-    required Color subtitleColor,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        textInputAction: TextInputAction.next,
-        style: TextStyle(color: colorScheme.onSurface),
-        decoration: InputDecoration(
-          filled: true,
-          fillColor: Colors.transparent,
-          hintText: hint,
-          hintStyle: TextStyle(color: subtitleColor),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 25,
-            vertical: 20,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _passwordField(
-    Color cardColor,
-    ColorScheme colorScheme,
-    Color subtitleColor,
-  ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: TextField(
-        controller: passwordController,
-        obscureText: obscurePassword,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) {
-          if (!loading) login();
-        },
-        style: TextStyle(color: colorScheme.onSurface),
-        decoration: InputDecoration(
-          filled: true,
-          fillColor: Colors.transparent,
-          hintText: 'Enter Password',
-          hintStyle: TextStyle(color: subtitleColor),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 25,
-            vertical: 20,
-          ),
-          suffixIcon: IconButton(
-            icon: Icon(
-              obscurePassword ? Icons.visibility_off : Icons.visibility,
-              color: subtitleColor,
-            ),
-            onPressed: () {
-              setState(() => obscurePassword = !obscurePassword);
-            },
           ),
         ),
       ),

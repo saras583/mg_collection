@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mgcollection_app/models/product_model.dart';
+import 'package:mgcollection_app/views/user/screens/checkoutpage.dart';
 import 'package:mgcollection_app/views/user/screens/productdetailedscreens.dart';
+import 'package:mgcollection_app/views/user/screens/theme.dart';
+import 'package:mgcollection_app/widget/cutom_buttonwidget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Cart extends StatefulWidget {
@@ -26,6 +29,7 @@ class _CartState extends State<Cart> {
     try {
       final user = supabase.auth.currentUser;
       if (user == null) {
+        if (!mounted) return;
         setState(() => loading = false);
         return;
       }
@@ -36,12 +40,14 @@ class _CartState extends State<Cart> {
           .eq('user_id', user.id)
           .order('created_at', ascending: false);
 
+      if (!mounted) return;
       setState(() {
         cartItems = List<Map<String, dynamic>>.from(data);
         loading = false;
       });
     } catch (e) {
-      print('Fetch cart error: $e');
+      debugPrint('Fetch cart error: $e');
+      if (!mounted) return;
       setState(() => loading = false);
     }
   }
@@ -49,10 +55,10 @@ class _CartState extends State<Cart> {
   Future<void> deleteItem(int id) async {
     try {
       await supabase.from('cart').delete().eq('id', id);
+      if (!mounted) return;
       setState(() {
         cartItems.removeWhere((item) => item['id'] == id);
       });
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Item removed from cart')),
       );
@@ -70,16 +76,14 @@ class _CartState extends State<Cart> {
       return;
     }
     try {
-      await supabase
-          .from('cart')
-          .update({'quantity': newQty})
-          .eq('id', id);
+      await supabase.from('cart').update({'quantity': newQty}).eq('id', id);
+      if (!mounted) return;
       setState(() {
         final index = cartItems.indexWhere((item) => item['id'] == id);
         if (index != -1) cartItems[index]['quantity'] = newQty;
       });
     } catch (e) {
-      print('Update quantity error: $e');
+      debugPrint('Update quantity error: $e');
     }
   }
 
@@ -108,9 +112,7 @@ class _CartState extends State<Cart> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) =>  ProductDetailScreen(
-                                      product: product.toJson(),
-                                    ),
+          builder: (_) => ProductDetailScreen(product: product.toJson()),
         ),
       );
     } catch (e) {
@@ -133,7 +135,7 @@ class _CartState extends State<Cart> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = AppColors.isDark(context);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -142,11 +144,25 @@ class _CartState extends State<Cart> {
         actions: [
           if (cartItems.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: 14),
               child: Center(
-                child: Text(
-                  '${cartItems.length} items',
-                  style: const TextStyle(fontSize: 13, color: Colors.grey),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${cartItems.length} items',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? AppColors.accentLight : AppColors.accent,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -156,35 +172,57 @@ class _CartState extends State<Cart> {
           ? const Center(child: CircularProgressIndicator())
           : cartItems.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.shopping_cart_outlined,
-                          size: 80, color: Colors.grey.shade400),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Your cart is empty',
-                        style:
-                            TextStyle(fontSize: 18, color: Colors.grey),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Add items to get started',
-                        style:
-                            TextStyle(fontSize: 14, color: Colors.grey),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 88,
+                          height: 88,
+                          decoration: BoxDecoration(
+                            color: AppColors.accent.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.shopping_bag_outlined,
+                            size: 40,
+                            color: isDark
+                                ? AppColors.accentLight
+                                : AppColors.accent,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'Your cart is empty',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Explore the collection and add pieces you love.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.mutedText(context),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : Column(
                   children: [
-                    
                     Expanded(
                       child: RefreshIndicator(
                         onRefresh: fetchCartItems,
-                        child: ListView.builder(
-                          padding: const EdgeInsets.all(12),
+                        child: ListView.separated(
+                          padding: const EdgeInsets.all(16),
                           itemCount: cartItems.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 12),
                           itemBuilder: (context, index) {
                             final item = cartItems[index];
                             final qty =
@@ -192,166 +230,248 @@ class _CartState extends State<Cart> {
                             final price =
                                 (item['price'] as num?)?.toDouble() ?? 0.0;
 
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                            return Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).cardColor,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AppColors.border(context),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(
+                                      alpha: isDark ? 0.25 : 0.04,
+                                    ),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Row(
-                                  children: [
-                                    
-                                    GestureDetector(
-                                      onTap: () =>
-                                          openProductDetails(item),
-                                      child: ClipRRect(
-                                        borderRadius:
-                                            BorderRadius.circular(10),
-                                        child: Image.network(
-                                          item['image']?.toString() ?? '',
-                                          width: 75,
-                                          height: 75,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              Container(
-                                            width: 75,
-                                            height: 75,
-                                            color: Colors.grey.shade200,
-                                            child: const Icon(
-                                                Icons.image_not_supported),
+                              child: Row(
+                                children: [
+                                  GestureDetector(
+                                    onTap: () => openProductDetails(item),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Image.network(
+                                        item['image']?.toString() ?? '',
+                                        width: 82,
+                                        height: 82,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          width: 82,
+                                          height: 82,
+                                          color:
+                                              AppColors.mutedSurface(context),
+                                          child: Icon(
+                                            Icons.image_not_supported_outlined,
+                                            color: AppColors.mutedText(context),
                                           ),
                                         ),
                                       ),
                                     ),
-
-                                    const SizedBox(width: 12),
-
-                                    
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            item['product_name']
-                                                    ?.toString() ??
-                                                'No Name',
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item['product_name']?.toString() ??
+                                              'No Name',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '₹${price.toStringAsFixed(0)}',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w800,
+                                            color: isDark
+                                                ? AppColors.accentLight
+                                                : AppColors.accent,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        Row(
+                                          children: [
+                                            _qtyButton(
+                                              icon: Icons.remove_rounded,
+                                              onTap: () => updateQuantity(
+                                                item['id'],
+                                                qty - 1,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            '₹${price.toStringAsFixed(0)}',
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.bold,
-                                              color: Color(0xFF5DA9E9),
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 14,
+                                              ),
+                                              child: Text(
+                                                '$qty',
+                                                style: const TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(height: 8),
-
-                                          
-                                          Row(
-                                            children: [
-                                              GestureDetector(
-                                                onTap: () => updateQuantity(
-                                                    item['id'], qty - 1),
-                                                child: Container(
-                                                  width: 28,
-                                                  height: 28,
-                                                  decoration: BoxDecoration(
-                                                    color: isDark
-                                                        ? Colors.grey.shade700
-                                                        : Colors.grey.shade200,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            8),
-                                                  ),
-                                                  child: const Icon(
-                                                      Icons.remove,
-                                                      size: 16),
-                                                ),
+                                            _qtyButton(
+                                              icon: Icons.add_rounded,
+                                              isPrimary: true,
+                                              onTap: () => updateQuantity(
+                                                item['id'],
+                                                qty + 1,
                                               ),
-                                              Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 12),
-                                                child: Text(
-                                                  '$qty',
-                                                  style: const TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ),
-                                              GestureDetector(
-                                                onTap: () => updateQuantity(
-                                                    item['id'], qty + 1),
-                                                child: Container(
-                                                  width: 28,
-                                                  height: 28,
-                                                  decoration: BoxDecoration(
-                                                    color: const Color(
-                                                        0xFF5DA9E9),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            8),
-                                                  ),
-                                                  child: const Icon(
-                                                      Icons.add,
-                                                      size: 16,
-                                                      color: Colors.white),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
-
-                                  
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline,
-                                          color: Colors.red),
-                                      onPressed: () =>
-                                          deleteItem(item['id']),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      color: AppColors.crimson,
                                     ),
-                                  ],
-                                ),
+                                    onPressed: () => deleteItem(item['id']),
+                                  ),
+                                ],
                               ),
                             );
                           },
                         ),
                       ),
                     ),
-
-                    // ── TOTAL + CHECKOUT ──
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                       decoration: BoxDecoration(
                         color: Theme.of(context).cardColor,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(26),
+                        ),
+                        border: Border(
+                          top: BorderSide(color: AppColors.border(context)),
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            blurRadius: 8,
-                            color: Colors.black.withOpacity(0.08),
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.3 : 0.06,
+                            ),
+                            blurRadius: 16,
+                            offset: const Offset(0, -4),
                           ),
                         ],
                       ),
-                      child: Column(
-                        children: [
-                          Row(),
-                          const SizedBox(height: 12),
-                          SizedBox(),
-                        ],
+                      child: SafeArea(
+                        top: false,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Subtotal',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: AppColors.mutedText(context),
+                                  ),
+                                ),
+                                Text(
+                                  '₹${totalPrice.toStringAsFixed(0)}',
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Estimated Total',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                  ),
+                                ),
+                                Text(
+                                  '₹${totalPrice.toStringAsFixed(0)}',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark
+                                        ? AppColors.accentLight
+                                        : AppColors.accent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            CustomButton(
+                              label: 'Proceed to Checkout',
+                              icon: Icons.arrow_forward_rounded,
+                              onPressed: () {
+                                final first = cartItems.first;
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => Checkoutpage(
+                                      product: {
+                                        'id': first['product_id'],
+                                        'name': first['product_name'],
+                                        'price': first['price'],
+                                        'image': first['image'],
+                                        'quantity': first['quantity'] ?? 1,
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
+    );
+  }
+
+  Widget _qtyButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    bool isPrimary = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: isPrimary ? AppColors.accent : AppColors.mutedSurface(context),
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Icon(
+          icon,
+          size: 16,
+          color: isPrimary
+              ? Colors.white
+              : Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
     );
   }
 }

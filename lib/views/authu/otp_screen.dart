@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:mgcollection_app/views/admin/screens/admin_home.dart';
 import 'package:mgcollection_app/views/authu/login_screen.dart';
 import 'package:mgcollection_app/views/user/screens/bottomnavigationbarScreen.dart';
+import 'package:mgcollection_app/views/user/screens/theme.dart';
+import 'package:mgcollection_app/widget/cutom_buttonwidget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class OtpScreen extends StatefulWidget {
@@ -48,21 +50,17 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-
     for (final controller in _controllers) {
       controller.dispose();
     }
-
     for (final focusNode in _focusNodes) {
       focusNode.dispose();
     }
-
     super.dispose();
   }
 
   void _startResendTimer() {
     _timer?.cancel();
-
     setState(() => _resendSeconds = 60);
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -70,12 +68,10 @@ class _OtpScreenState extends State<OtpScreen> {
         timer.cancel();
         return;
       }
-
       if (_resendSeconds <= 0) {
         timer.cancel();
         return;
       }
-
       setState(() => _resendSeconds--);
     });
   }
@@ -153,8 +149,7 @@ class _OtpScreenState extends State<OtpScreen> {
     try {
       final metadata = user.userMetadata ?? {};
 
-      final fallbackName =
-          metadata['name'] ??
+      final fallbackName = metadata['name'] ??
           metadata['full_name'] ??
           metadata['display_name'] ??
           user.email?.split('@').first ??
@@ -188,17 +183,13 @@ class _OtpScreenState extends State<OtpScreen> {
 
       if (userData['blocked'] == true) {
         await supabase.auth.signOut();
-
         if (!mounted) return;
-
         _showSnack('Your account has been blocked by the admin.');
-
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(builder: (_) => const LoginScreen()),
           (_) => false,
         );
-
         return;
       }
 
@@ -220,9 +211,7 @@ class _OtpScreenState extends State<OtpScreen> {
       );
     } catch (e) {
       _navigating = false;
-
       if (!mounted) return;
-
       _showSnack('Login failed. Please try again.');
     }
   }
@@ -231,7 +220,6 @@ class _OtpScreenState extends State<OtpScreen> {
     for (final controller in _controllers) {
       controller.clear();
     }
-
     if (mounted) {
       _focusNodes[0].requestFocus();
     }
@@ -241,7 +229,7 @@ class _OtpScreenState extends State<OtpScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: success ? Colors.green : Colors.red,
+        backgroundColor: success ? AppColors.emerald : AppColors.crimson,
       ),
     );
   }
@@ -251,173 +239,130 @@ class _OtpScreenState extends State<OtpScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final cardColor = theme.cardColor;
-    final isDark = theme.brightness == Brightness.dark;
-    final subtitleColor = isDark ? Colors.grey.shade400 : Colors.grey;
-    final scaffoldBg =
-        isDark ? const Color(0xFF100F0F) : const Color(0xFFF5EFEF);
+    final isDark = AppColors.isDark(context);
+    final subtitleColor = AppColors.mutedText(context);
 
     return Scaffold(
-      backgroundColor: scaffoldBg,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 25),
-          child: SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: MediaQuery.of(context).size.height -
-                    MediaQuery.of(context).padding.top,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GestureDetector(
+                onTap: loading ? null : () => Navigator.pop(context),
+                child: Container(
+                  height: 44,
+                  width: 44,
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.border(context)),
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 18,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
-
-                  GestureDetector(
-                    onTap: loading ? null : () => Navigator.pop(context),
-                    child: Container(
-                      height: 50,
-                      width: 50,
-                      decoration: BoxDecoration(
-                        color: cardColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.arrow_back_ios_new,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 50),
-
-                  Container(
-                    height: 80,
-                    width: 80,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF5DA9E9).withOpacity(0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.mark_email_read_outlined,
-                      size: 40,
-                      color: Color(0xFF5DA9E9),
-                    ),
-                  ),
-
-                  const SizedBox(height: 25),
-
-                  Text(
-                    'Check Your Email',
-                    style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  Text(
-                    "We've sent a 6-digit OTP to",
-                    style: TextStyle(fontSize: 15, color: subtitleColor),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  Text(
-                    widget.email,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF5DA9E9),
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: List.generate(
-                      6,
-                      (index) => _otpBox(
-                        context: context,
-                        index: index,
-                        cardColor: cardColor,
-                        colorScheme: colorScheme,
-                        isDark: isDark,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 60,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF5DA9E9),
-                        disabledBackgroundColor:
-                            const Color(0xFF5DA9E9).withOpacity(0.6),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(35),
-                        ),
-                      ),
-                      onPressed: loading ? null : verifyOtp,
-                      child: loading
-                          ? const SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text(
-                              'Verify OTP',
-                              style: TextStyle(
-                                fontSize: 20,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  Center(
-                    child: _resendSeconds > 0
-                        ? Text(
-                            'Resend OTP in ${_resendSeconds}s',
-                            style: TextStyle(color: subtitleColor),
-                          )
-                        : GestureDetector(
-                            onTap: resendLoading ? null : resendOtp,
-                            child: resendLoading
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Color(0xFF5DA9E9),
-                                    ),
-                                  )
-                                : const Text(
-                                    "Didn't receive? Resend OTP",
-                                    style: TextStyle(
-                                      color: Color(0xFF5DA9E9),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                          ),
-                  ),
-
-                  const SizedBox(height: 30),
-                ],
+              const SizedBox(height: 36),
+              Container(
+                height: 68,
+                width: 68,
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(alpha: isDark ? 0.2 : 0.12),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Icon(
+                  Icons.mark_email_read_outlined,
+                  size: 34,
+                  color: isDark ? AppColors.accentLight : AppColors.accent,
+                ),
               ),
-            ),
+              const SizedBox(height: 24),
+              Text(
+                'Check Your Email',
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                "We've sent a 6-digit verification code to",
+                style: TextStyle(fontSize: 15, color: subtitleColor),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(alpha: isDark ? 0.18 : 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  widget.email,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? AppColors.accentLight : AppColors.accent,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 34),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List.generate(
+                  6,
+                  (index) => _otpBox(
+                    context: context,
+                    index: index,
+                    cardColor: cardColor,
+                    colorScheme: colorScheme,
+                    isDark: isDark,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 34),
+              CustomButton(
+                label: 'Verify OTP',
+                loading: loading,
+                onPressed: loading ? null : verifyOtp,
+              ),
+              const SizedBox(height: 28),
+              Center(
+                child: _resendSeconds > 0
+                    ? Text(
+                        'Resend code in ${_resendSeconds}s',
+                        style: TextStyle(color: subtitleColor, fontSize: 14),
+                      )
+                    : GestureDetector(
+                        onTap: resendLoading ? null : resendOtp,
+                        child: resendLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.accent,
+                                ),
+                              )
+                            : Text(
+                                "Didn't receive? Resend OTP",
+                                style: TextStyle(
+                                  color: isDark
+                                      ? AppColors.accentLight
+                                      : AppColors.accent,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                ),
+                              ),
+                      ),
+              ),
+            ],
           ),
         ),
       ),
@@ -443,7 +388,7 @@ class _OtpScreenState extends State<OtpScreen> {
         maxLength: 1,
         style: TextStyle(
           fontSize: 22,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w800,
           color: colorScheme.onSurface,
         ),
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -451,21 +396,22 @@ class _OtpScreenState extends State<OtpScreen> {
           counterText: '',
           filled: true,
           fillColor: cardColor,
+          contentPadding: EdgeInsets.zero,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+            borderSide: BorderSide(color: AppColors.border(context)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(
-              color: Color(0xFF5DA9E9),
+            borderSide: BorderSide(
+              color: isDark ? AppColors.accentLight : AppColors.accent,
               width: 2,
             ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide(
-              color: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
+              color: AppColors.border(context),
               width: 1.5,
             ),
           ),

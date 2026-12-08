@@ -5,10 +5,10 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:mgcollection_app/models/controller.onbording/onbordingcontroller.dart';
 import 'package:mgcollection_app/services/themeprovider.dart';
 import 'package:mgcollection_app/views/user/screens/theme.dart';
+
 
 Future<void> main() async {
   runZonedGuarded(

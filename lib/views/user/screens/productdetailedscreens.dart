@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:mgcollection_app/views/user/screens/cart.dart';
 import 'package:mgcollection_app/views/user/screens/checkoutpage.dart';
 import 'package:mgcollection_app/views/user/screens/favoriteScreen.dart';
+import 'package:mgcollection_app/views/user/screens/theme.dart';
+import 'package:mgcollection_app/widget/cutom_buttonwidget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -22,13 +24,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   bool isFavorite = false;
   List<Map<String, dynamic>> reviews = [];
 
-  // Size options per category
   List<String> get sizeOptions {
     final category =
         widget.product['category']?.toString().toLowerCase() ?? '';
     if (category == 'shoes') return ['38', '39', '40', '41', '42'];
-    if (category == 'shirt' || category == 'pants')
+    if (category == 'shirt' || category == 'pants') {
       return ['S', 'M', 'L', 'XL'];
+    }
     return [];
   }
 
@@ -74,7 +76,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         reviews = List<Map<String, dynamic>>.from(data);
       });
     } catch (e) {
-      print('Load reviews error: $e');
+      debugPrint('Load reviews error: $e');
     }
   }
 
@@ -100,7 +102,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       });
       reviewController.clear();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Review submitted ')),
+        const SnackBar(content: Text('Review submitted')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -146,7 +148,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         setState(() => isFavorite = true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Added to Favorites '),
+            content: const Text('Added to Favorites'),
             action: SnackBarAction(
               label: 'View',
               onPressed: () => Navigator.push(
@@ -186,7 +188,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Added to Cart '),
+          content: const Text('Added to Cart'),
           action: SnackBarAction(
             label: 'View Cart',
             onPressed: () => Navigator.push(
@@ -224,7 +226,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = AppColors.isDark(context);
     final rating = widget.product['rating'] ?? 0;
     final sizes = sizeOptions;
 
@@ -233,176 +235,215 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // ── PRODUCT IMAGE ──
             Stack(
               children: [
-                Image.network(
-                  widget.product['image']?.toString() ?? '',
-                  height: 300,
+                SizedBox(
+                  height: 310,
                   width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    height: 300,
-                    color: Colors.grey.shade200,
-                    child: const Center(
-                      child: Icon(Icons.broken_image, size: 80),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 20,
-                  left: 10,
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: const CircleAvatar(
-                      backgroundColor: Colors.white,
-                      child: Icon(Icons.arrow_back, color: Colors.black),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 20,
-                  right: 10,
-                  child: GestureDetector(
-                    onTap: toggleFavorite,
-                    child: CircleAvatar(
-                      backgroundColor: Colors.white,
-                      child: Icon(
-                        isFavorite ? Icons.favorite : Icons.favorite_border,
-                        color: isFavorite ? Colors.red : Colors.grey,
+                  child: Image.network(
+                    widget.product['image']?.toString() ?? '',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.mutedSurface(context),
+                      child: Center(
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          size: 64,
+                          color: AppColors.mutedText(context),
+                        ),
                       ),
                     ),
                   ),
                 ),
+                Positioned(
+                  top: 16,
+                  left: 16,
+                  child: _floatingCircleBtn(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                ),
+                Positioned(
+                  top: 16,
+                  right: 16,
+                  child: _floatingCircleBtn(
+                    icon: isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    iconColor: isFavorite ? AppColors.crimson : Colors.black87,
+                    onTap: toggleFavorite,
+                  ),
+                ),
               ],
             ),
-
-            
             Expanded(
               child: Container(
+                transform: Matrix4.translationValues(0, -18, 0),
                 decoration: BoxDecoration(
                   color: Theme.of(context).cardColor,
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(30),
+                    top: Radius.circular(28),
+                  ),
+                  border: Border(
+                    top: BorderSide(color: AppColors.border(context)),
                   ),
                 ),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // NAME + PRICE
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.border(context),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accent.withValues(
+                                alpha: isDark ? 0.18 : 0.1,
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              (widget.product['category']?.toString() ?? '')
+                                  .toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.7,
+                                color: isDark
+                                    ? AppColors.accentLight
+                                    : AppColors.accent,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.gold.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  color: AppColors.gold,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '$rating (${reviews.length})',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: Text(
                               widget.product['name']?.toString() ?? '',
                               style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 23,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
                               ),
                             ),
                           ),
+                          const SizedBox(width: 12),
                           Text(
                             '₹${widget.product['price'] ?? 0}',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF5DA9E9),
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: isDark
+                                  ? AppColors.accentLight
+                                  : AppColors.accent,
                             ),
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 8),
-
-                      // CATEGORY BADGE
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade50,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          widget.product['category']?.toString() ?? '',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.blue.shade700,
-                          ),
-                        ),
-                      ),
-
                       const SizedBox(height: 14),
-
-                      
                       Text(
                         widget.product['description']?.toString() ?? '',
                         style: TextStyle(
                           height: 1.6,
-                          color: Colors.grey.shade600,
+                          fontSize: 14,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
-
-                      const SizedBox(height: 16),
-
-                      
-                      Row(
-                        children: [
-                          const Icon(Icons.star, color: Colors.amber, size: 20),
-                          const SizedBox(width: 6),
-                          Text(
-                            rating.toString(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          Text(
-                            '  (${reviews.length} reviews)',
-                            style: TextStyle(
-                                fontSize: 13, color: Colors.grey.shade500),
-                          ),
-                        ],
-                      ),
-
-                      
                       if (sizes.isNotEmpty) ...[
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 22),
                         const Text(
                           'Select Size',
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
                           children: sizes.map((size) {
                             final isSelected = selectedSize == size;
                             return GestureDetector(
-                              onTap: () =>
-                                  setState(() => selectedSize = size),
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 10),
+                              onTap: () => setState(() => selectedSize = size),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 8),
+                                  horizontal: 16,
+                                  vertical: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? const Color(0xFF5DA9E9)
-                                      : (isDark
-                                          ? Colors.grey.shade700
-                                          : Colors.grey.shade200),
-                                  borderRadius: BorderRadius.circular(10),
+                                      ? (isDark
+                                          ? AppColors.accentLight
+                                          : AppColors.accent)
+                                      : AppColors.mutedSurface(context),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? Colors.transparent
+                                        : AppColors.border(context),
+                                  ),
                                 ),
                                 child: Text(
                                   size,
                                   style: TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                     color: isSelected
-                                        ? Colors.white
-                                        : null,
+                                        ? (isDark
+                                            ? AppColors.darkBg
+                                            : Colors.white)
+                                        : Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
                                   ),
                                 ),
                               ),
@@ -410,231 +451,316 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           }).toList(),
                         ),
                       ],
-
-                      const SizedBox(height: 20),
-
-                      
-                      const Text(
-                        'Quantity',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 22),
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          GestureDetector(
-                            onTap: () {
-                              if (quantity > 1)
-                                setState(() => quantity--);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Colors.grey.shade700
-                                    : Colors.grey.shade300,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(Icons.remove),
+                          const Text(
+                            'Quantity',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
                             ),
                           ),
-                          Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 20),
-                            child: Text(
-                              '$quantity',
-                              style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () {
-                              if (quantity < 5) {
-                                setState(() => quantity++);
-                              } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text('Maximum 5 allowed')),
-                                );
-                              }
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF5DA9E9),
-                                borderRadius: BorderRadius.circular(10),
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: AppColors.mutedSurface(context),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.border(context),
                               ),
-                              child: const Icon(Icons.add,
-                                  color: Colors.white),
+                            ),
+                            child: Row(
+                              children: [
+                                _qtyBtn(
+                                  icon: Icons.remove_rounded,
+                                  onTap: () {
+                                    if (quantity > 1) {
+                                      setState(() => quantity--);
+                                    }
+                                  },
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                  ),
+                                  child: Text(
+                                    '$quantity',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                _qtyBtn(
+                                  icon: Icons.add_rounded,
+                                  highlighted: true,
+                                  onTap: () {
+                                    if (quantity < 5) {
+                                      setState(() => quantity++);
+                                    } else {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Maximum 5 allowed'),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 30),
-
-                      
+                      const SizedBox(height: 28),
+                      Divider(color: AppColors.border(context)),
+                      const SizedBox(height: 18),
                       const Text(
-                        'Reviews',
+                        'Customer Reviews',
                         style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                        ),
                       ),
                       const SizedBox(height: 12),
-
-                      
                       Row(
                         children: List.generate(5, (i) {
                           return GestureDetector(
                             onTap: () =>
                                 setState(() => userRating = (i + 1).toDouble()),
-                            child: Icon(
-                              i < userRating ? Icons.star : Icons.star_border,
-                              color: Colors.amber,
-                              size: 28,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: Icon(
+                                i < userRating
+                                    ? Icons.star_rounded
+                                    : Icons.star_border_rounded,
+                                color: AppColors.gold,
+                                size: 30,
+                              ),
                             ),
                           );
                         }),
                       ),
-                      const SizedBox(height: 10),
-
+                      const SizedBox(height: 12),
                       TextField(
                         controller: reviewController,
                         maxLines: 3,
-                        decoration: InputDecoration(
-                          hintText: 'Write your review...',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
+                        decoration: const InputDecoration(
+                          hintText: 'Share your thoughts about this item...',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: submitReview,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            side: BorderSide(color: AppColors.border(context)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: const Text(
+                            'Post Review',
+                            style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: submitReview,
-                          child: const Text('Submit Review'),
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                    
+                      const SizedBox(height: 18),
                       if (reviews.isEmpty)
                         Center(
-                          child: Text(
-                            'No reviews yet. Be the first!',
-                            style: TextStyle(color: Colors.grey.shade500),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: Text(
+                              'No reviews yet. Be the first to review!',
+                              style: TextStyle(
+                                color: AppColors.mutedText(context),
+                              ),
+                            ),
                           ),
                         )
                       else
-                        ...reviews.map((review) => Card(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              child: ListTile(
-                                leading: CircleAvatar(
+                        ...reviews.map(
+                          (review) => Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.mutedSurface(context),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
                                   backgroundColor:
-                                      Colors.blue.shade100,
+                                      AppColors.accent.withValues(alpha: 0.16),
                                   child: Text(
                                     (review['user_name'] ?? 'C')
                                         .toString()
                                         .substring(0, 1)
                                         .toUpperCase(),
                                     style: TextStyle(
-                                        color: Colors.blue.shade700),
+                                      color: isDark
+                                          ? AppColors.accentLight
+                                          : AppColors.accent,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
-                                title: Text(
-                                  review['user_name']?.toString() ??
-                                      'Customer',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            review['user_name']?.toString() ??
+                                                'Customer',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          Row(
+                                            children: [
+                                              const Icon(
+                                                Icons.star_rounded,
+                                                color: AppColors.gold,
+                                                size: 15,
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                '${review['rating'] ?? 0}',
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        review['review']?.toString() ?? '',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: AppColors.mutedText(context),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                subtitle: Text(
-                                    review['review']?.toString() ?? ''),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.star,
-                                        color: Colors.amber, size: 16),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                        '${review['rating'] ?? 0}'),
-                                  ],
-                                ),
-                              ),
-                            )),
-
-                      const SizedBox(height: 20),
+                              ],
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
               ),
             ),
-
-            
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
-                boxShadow: [
-                  BoxShadow(
-                    blurRadius: 10,
-                    color: Colors.black.withOpacity(0.08),
-                  ),
-                ],
+                border: Border(
+                  top: BorderSide(color: AppColors.border(context)),
+                ),
               ),
               child: Row(
                 children: [
                   Expanded(
-                    child: GestureDetector(
-                      onTap: addToCart,
-                      child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.grey.shade700
-                              : Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(30),
+                    child: OutlinedButton.icon(
+                      onPressed: addToCart,
+                      icon: const Icon(Icons.shopping_bag_outlined, size: 19),
+                      label: const Text('Add to Cart'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(54),
+                        side: BorderSide(
+                          color: AppColors.border(context),
+                          width: 1.5,
                         ),
-                        child: const Center(
-                          child: Text(
-                            'Add to Cart',
-                            style:
-                                TextStyle(fontWeight: FontWeight.w600),
-                          ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: GestureDetector(
-                      onTap: buyNow,
-                      child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF5DA9E9),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            'Buy Now',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
+                    child: CustomButton(
+                      label: 'Buy Now',
+                      height: 54,
+                      onPressed: buyNow,
                     ),
                   ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _floatingCircleBtn({
+    required IconData icon,
+    required VoidCallback onTap,
+    Color iconColor = Colors.black87,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Icon(icon, size: 20, color: iconColor),
+      ),
+    );
+  }
+
+  Widget _qtyBtn({
+    required IconData icon,
+    required VoidCallback onTap,
+    bool highlighted = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: highlighted ? AppColors.accent : Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          icon,
+          size: 18,
+          color: highlighted
+              ? Colors.white
+              : Theme.of(context).colorScheme.onSurface,
         ),
       ),
     );

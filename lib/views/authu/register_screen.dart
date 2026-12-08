@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mgcollection_app/views/authu/login_screen.dart';
 import 'package:mgcollection_app/views/user/screens/bottomnavigationbarScreen.dart';
+import 'package:mgcollection_app/views/user/screens/theme.dart';
+import 'package:mgcollection_app/widget/cutom_buttonwidget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -116,7 +118,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: success ? Colors.green : Colors.red,
+        backgroundColor: success ? AppColors.emerald : AppColors.crimson,
       ),
     );
   }
@@ -125,123 +127,145 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final cardColor = theme.cardColor;
-    final isDark = theme.brightness == Brightness.dark;
-    final subtitleColor = isDark ? Colors.grey.shade400 : Colors.grey;
+    final isDark = AppColors.isDark(context);
+    final subtitleColor = AppColors.mutedText(context);
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 25),
-          child: SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: MediaQuery.of(context).size.height -
-                    MediaQuery.of(context).padding.top,
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  Align(
-                    alignment: Alignment.topLeft,
-                    child: GestureDetector(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.of(context).size.height -
+                  MediaQuery.of(context).padding.top -
+                  MediaQuery.of(context).padding.bottom -
+                  32,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
                       onTap: () => Navigator.pop(context),
                       child: Container(
-                        height: 50,
-                        width: 50,
+                        height: 44,
+                        width: 44,
                         decoration: BoxDecoration(
-                          color: cardColor,
+                          color: theme.cardColor,
                           shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.border(context)),
                         ),
                         child: Icon(
-                          Icons.arrow_back_ios_new,
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 18,
                           color: colorScheme.onSurface,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 50),
-                  Text(
-                    'Create Account',
-                    style: TextStyle(
-                      fontSize: 35,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onSurface,
+                    const SizedBox(height: 28),
+                    Text(
+                      'Create Account',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.8,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Register to continue shopping',
-                    style: TextStyle(fontSize: 16, color: subtitleColor),
-                  ),
-                  const SizedBox(height: 40),
-                  _fieldLabel('Name', colorScheme),
-                  const SizedBox(height: 15),
-                  _inputField(
-                    controller: nameController,
-                    hint: 'Enter Name',
-                    icon: Icons.person_outline,
-                    cardColor: cardColor,
-                    colorScheme: colorScheme,
-                    subtitleColor: subtitleColor,
-                  ),
-                  const SizedBox(height: 25),
-                  _fieldLabel('Email Address', colorScheme),
-                  const SizedBox(height: 15),
-                  _inputField(
-                    controller: emailController,
-                    hint: 'example@gmail.com',
-                    icon: Icons.email_outlined,
-                    keyboardType: TextInputType.emailAddress,
-                    cardColor: cardColor,
-                    colorScheme: colorScheme,
-                    subtitleColor: subtitleColor,
-                  ),
-                  const SizedBox(height: 25),
-                  _fieldLabel('Password', colorScheme),
-                  const SizedBox(height: 15),
-                  _passwordField(cardColor, colorScheme, subtitleColor),
-                  const SizedBox(height: 40),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 60,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF5DA9E9),
-                        disabledBackgroundColor:
-                            const Color(0xFF5DA9E9).withOpacity(0.6),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(35),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Join MG Collection for exclusive styles and fast checkout.',
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.4,
+                        color: subtitleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+                    _fieldLabel('Full Name', colorScheme),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: nameController,
+                      textInputAction: TextInputAction.next,
+                      style: TextStyle(color: colorScheme.onSurface),
+                      decoration: InputDecoration(
+                        hintText: 'Enter your name',
+                        prefixIcon: Icon(
+                          Icons.person_outline_rounded,
+                          color: subtitleColor,
+                          size: 20,
                         ),
                       ),
-                      onPressed: loading ? null : register,
-                      child: loading
-                          ? const SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text(
-                              'Sign Up',
-                              style: TextStyle(
-                                fontSize: 20,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
                     ),
-                  ),
-                  const SizedBox(height: 40),
-                  Row(
+                    const SizedBox(height: 18),
+                    _fieldLabel('Email Address', colorScheme),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      style: TextStyle(color: colorScheme.onSurface),
+                      decoration: InputDecoration(
+                        hintText: 'example@gmail.com',
+                        prefixIcon: Icon(
+                          Icons.mail_outline_rounded,
+                          color: subtitleColor,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _fieldLabel('Password', colorScheme),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: passwordController,
+                      obscureText: obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) {
+                        if (!loading) register();
+                      },
+                      style: TextStyle(color: colorScheme.onSurface),
+                      decoration: InputDecoration(
+                        hintText: 'Minimum 6 characters',
+                        prefixIcon: Icon(
+                          Icons.lock_outline_rounded,
+                          color: subtitleColor,
+                          size: 20,
+                        ),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: subtitleColor,
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            setState(() => obscurePassword = !obscurePassword);
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+                    CustomButton(
+                      label: 'Create Account',
+                      loading: loading,
+                      onPressed: loading ? null : register,
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 28, bottom: 8),
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Already have an account?',
-                        style: TextStyle(color: subtitleColor),
+                        'Already have an account? ',
+                        style: TextStyle(color: subtitleColor, fontSize: 14),
                       ),
                       GestureDetector(
                         onTap: loading
@@ -253,18 +277,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                 ),
                         child: Text(
-                          ' Login',
+                          'Sign In',
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: colorScheme.onSurface,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: isDark
+                                ? AppColors.accentLight
+                                : AppColors.accent,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 30),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -273,93 +299,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _fieldLabel(String label, ColorScheme colorScheme) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: colorScheme.onSurface,
-        ),
-      ),
-    );
-  }
-
-  Widget _inputField({
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    required Color cardColor,
-    required ColorScheme colorScheme,
-    required Color subtitleColor,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        textInputAction: TextInputAction.next,
-        style: TextStyle(color: colorScheme.onSurface),
-        decoration: InputDecoration(
-          filled: true,
-          fillColor: Colors.transparent,
-          hintText: hint,
-          hintStyle: TextStyle(color: subtitleColor),
-          border: InputBorder.none,
-          prefixIcon: Icon(icon, color: subtitleColor),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 25,
-            vertical: 20,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _passwordField(
-    Color cardColor,
-    ColorScheme colorScheme,
-    Color subtitleColor,
-  ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: TextField(
-        controller: passwordController,
-        obscureText: obscurePassword,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) {
-          if (!loading) register();
-        },
-        style: TextStyle(color: colorScheme.onSurface),
-        decoration: InputDecoration(
-          filled: true,
-          fillColor: Colors.transparent,
-          hintText: 'Enter Password',
-          hintStyle: TextStyle(color: subtitleColor),
-          border: InputBorder.none,
-          prefixIcon: Icon(Icons.lock_outline, color: subtitleColor),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 25,
-            vertical: 20,
-          ),
-          suffixIcon: IconButton(
-            icon: Icon(
-              obscurePassword ? Icons.visibility_off : Icons.visibility,
-              color: subtitleColor,
-            ),
-            onPressed: () {
-              setState(() => obscurePassword = !obscurePassword);
-            },
-          ),
-        ),
+    return Text(
+      label,
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: colorScheme.onSurface,
       ),
     );
   }
